@@ -1,0 +1,20 @@
+{
+  "_captured_at": "2026-12-06T15:44:51.214691Z",
+  "_captured_run_id": "r_f1ff07a95dcf45b385cc6799a7785f75",
+  "status": "ok",
+  "exit_code": 0,
+  "log_contains": [
+    "NOTE: Option OBS changed to 100.",
+    "NOTE: DATA WORK.CURRENT",
+    "NOTE: Character values have been converted to numeric values at the places given by: (Line):(Column).",
+    "NOTE: The data set WORK.CURRENT has 24 observations and 6 variables."
+  ],
+  "log_does_not_contain": [
+    "ERROR:",
+    "[JENNER-ERROR"
+  ],
+  "diagnostics": {
+    "parse_warnings": [],
+    "runtime_warnings": []
+  }
+}

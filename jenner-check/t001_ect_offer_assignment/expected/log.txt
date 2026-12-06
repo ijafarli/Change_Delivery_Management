@@ -1,0 +1,525 @@
+1          /* cap input rows for the captured run */
+2          options obs=100;
+NOTE: Option OBS changed to 100.
+3
+4          /* sample input tables for the offer-assignment script: one row per loan_type x balance_group x rate x random draw */
+5          data current;
+6            length loan_type $10 Balance_Group $8 branch $4 risk_segment $14;
+7            risk_segment = 'Low & Medium';
+8            do loan_type = 'Increase', 'New', 'Refinance';
+9              do Balance_Group = '> 5000', '<= 5000';
+10               do current_int = 29.99, 41.99;
+11                 do random_number = 0.20, 0.80;
+12                   branch = '1001';
+13                   output;
+14                 end;
+15               end;
+16             end;
+17           end;
+18         run;
+NOTE: DATA WORK.CURRENT
+
+NOTE: Character values have been converted to numeric values at the places given by: (Line):(Column).
+      8:18   8:30   8:37   9:24   9:34
+
+NOTE: The data set WORK.CURRENT has 24 observations and 6 variables.
+NOTE: DATA elapsed:
+  wall  0.00 seconds
+  cpu   0.00 seconds
+19
+20         data lm_1_30;
+21           set current;
+22           output;
+23           risk_segment = 'High';
+24           random_number = 0.50;
+25           if loan_type = 'New' then branch = '4529';
+26           output;
+27         run;
+NOTE: DATA WORK.LM_1_30
+
+
+NOTE: There were 24 observations read from the data set WORK.CURRENT.
+NOTE: The data set WORK.LM_1_30 has 48 observations and 6 variables.
+NOTE: DATA elapsed:
+  wall  0.00 seconds
+  cpu   0.00 seconds
+28
+29         data _31plus;
+30           set current;
+31         run;
+NOTE: DATA WORK._31PLUS
+
+
+NOTE: There were 24 observations read from the data set WORK.CURRENT.
+NOTE: The data set WORK._31PLUS has 24 observations and 6 variables.
+NOTE: DATA elapsed:
+  wall  0.00 seconds
+  cpu   0.00 seconds
+32
+33         /* Create ID/ECT_Label Table */
+34
+35         proc sql;
+36         *Can you see this;
+37
+38         create table ID_Table
+39
+40         (ECT_Label char(100),
+41         ECT_Label_ID char(15));
+42
+43         insert into ID_Table
+44         values('AOT 24.99% - 12M Temp', '12M_24_5Y_NW')
+45         values('AOT 24.99% - 12M Temp (Partial Waive) 7Y', '12M_24_7Y_PW')
+46         values('AOT 24.99% - 12M Temp 7Y', '12M_24_7Y_NW')
+47         values('AOT 29.99% - 12M Temp', '12M_29_5Y_NW')
+48         values('AOT 29.99% - 12M Temp (Partial Waive)', '12M_29_5Y_PW')
+49         values('AOT 29.99% - 12M Temp (Partial Waive) 7Y', '12M_29_7Y_PW')
+50         values('AOT 29.99% - 6M Temp', '6M _29_5Y_NW')
+51         values('AOT 29.99% - 6M Temp 7Y', '6M _29_7Y_NW')
+52         values('AOT 32.99% - 12M Temp', '12M_32_5Y_NW')
+53         values('AOT 32.99% - 12M Temp (Partial Waive) 7Y', '12M_32_7Y_PW')
+54         values('AOT 32.99% - 12M Temp 7Y', '12M_32_7Y_NW');
+55
+56         select *
+57         from ID_Table
+58         ;quit;
+NOTE: PROC SQL 
+
+NOTE: Table WORK.ID_TABLE created with 2 columns.
+NOTE: 11 row(s) inserted into ID_Table.
+NOTE: PROC SQL statement used.
+59
+60
+61         data current_ECT_offers_assigned;
+62         length ECT_Label_ID $50;
+63         set current nobs=nobs;
+64
+65         if current_int > 37.99 then interest_group = "> 37.99";
+66         if current_int <= 37.99 then interest_group = "<=37.99";
+67
+68
+69         *Current Delinquency Increase Loans;
+70
+71
+72         	if loan_type = 'Increase' then do;
+73
+74         		if Balance_Group = "> 5000" then do;
+75         			if current_int > 37.99 then do;
+76         				if random_number <= 0.50 then ECT_Label_ID = '6M _29_7Y_NW'; *C_INC_>_>_1;
+77         				else ECT_LABEL_ID = '12M_32_7Y_NW'; *C_INC_>_>_2;
+78         					end;
+79         			if current_int <= 37.99 then
+80         				ECT_Label_ID = '6M _29_7Y_NW'; *C_INC_>_<_1;
+81         					end;
+82
+83
+84         		if balance_group = "<= 5000" then do;
+85         			if current_int > 37.99 then do;
+86         				if random_number <= 0.50 then ECT_Label_ID = '6M _29_5Y_NW'; *C_INC_<_>_1;
+87         				else ECT_Label_ID = '12M_32_5Y_NW'; *C_INC_<_>_2;
+88         					end;
+89         			if current_int <= 37.99 then ECT_Label_ID = '6M _29_5Y_NW'; *C_INC_<_<_1;
+90         				end;
+91         end;
+92
+93         *Current Delinquency New Loans;
+94
+95         	if loan_type = 'New' then do;
+96
+97         		if Balance_Group = "> 5000" then do;
+98         			if current_int > 37.99 then do;
+99         				if random_number <= 0.50 then ECT_Label_ID = '6M _29_7Y_NW'; *C_NEW_>_>_1;
+100        				else ECT_LABEL_ID = '12M_32_7Y_NW'; *C_NEW_>_>_2;
+101        					end;
+102        			if current_int <= 37.99 then
+103        				ECT_Label_ID = '6M _29_7Y_NW'; *C_NEW_>_<_1;
+104        					end;
+105
+106        		if balance_group = "<= 5000" then do;
+107        			if current_int > 37.99 then do;
+108        				if random_number <= 0.50 then ECT_Label_ID = '6M _29_5Y_NW'; *C_NEW_<_>_1;
+109        				else ECT_Label_ID = '12M_32_5Y_NW'; *C_NEW_<_>_2;
+110
+111        					end;
+112        			if current_int <= 37.99 then ECT_Label_ID = '6M _29_5Y_NW'; *C_NEW_<_<_1;
+113        				end;
+114        end;
+115
+116        *Current Delinquency Refinance Loans;
+117
+118        	if loan_type = 'Refinance' then do;
+119
+120        		if Balance_Group = "> 5000" then do;
+121        			if current_int > 37.99 then do;
+122        				if random_number <= 0.50 then ECT_Label_ID = '6M _29_7Y_NW'; *C_REF_>_>_1;
+123        				else ECT_LABEL_ID = '12M_32_7Y_NW'; *C_REF_>_>_2;
+124        					end;
+125        			if current_int <= 37.99 then
+126        				ECT_Label_ID = '6M _29_7Y_NW'; *C_REF_>_<_1;
+127        					end;
+128
+129        		if balance_group = "<= 5000" then do;
+130        			if current_int > 37.99 then do;
+131        				if random_number <= 0.50 then ECT_Label_ID = '6M _29_5Y_NW'; *C_REF_<_>_1;
+132        				else ECT_Label_ID = '12M_32_5Y_NW'; *C_REF_<_>_2;
+133        					end;
+134        			if current_int <= 37.99 then ECT_Label_ID = '6M _29_5Y_NW'; *C_REF_<_<_1;
+135        				end;
+136        end;
+137
+138
+139        run;
+NOTE: DATA WORK.CURRENT_ECT_OFFERS_ASSIGNED
+
+
+NOTE: There were 24 observations read from the data set WORK.CURRENT.
+NOTE: The data set WORK.CURRENT_ECT_OFFERS_ASSIGNED has 24 observations and 8 variables.
+NOTE: DATA elapsed:
+  wall  0.00 seconds
+  cpu   0.00 seconds
+140
+141        /* Test Output */
+142
+143        proc sql;
+144
+145        create table current_offers as
+146        select a.*, b.ECT_Label
+147        from current_ect_offers_assigned a
+148        left join ID_Table b
+149
+150        on a.ECT_Label_ID = b.ECT_Label_ID
+151        ;quit;
+NOTE: PROC SQL 
+
+NOTE: Table WORK.CURRENT_OFFERS created, with 24 rows and 9 columns.
+NOTE: PROC SQL statement used.
+152
+153
+154
+155        data _1_30_ECT_offers_assigned;
+156        length ECT_Label_ID $50;
+157        set lm_1_30 nobs=nobs;
+158
+159
+160        if current_int > 37.99 then interest_group = "> 37.99";
+161        if current_int <= 37.99 then interest_group = "<=37.99";
+162
+163        if input(branch,32.) in (4529) then do;
+164        	 ECT_Label_ID = '12M_29_5Y_PW'; *1+_POS;
+165
+166        end;
+167        	else if  input(branch,32.) not in (4529) then do;
+168
+169        *1-30 L/M Delinquency Increase Loans;
+170
+171        if risk_segment = 'Low & Medium' then do;
+172
+173        	if loan_type = 'Increase' then do;
+174
+175        		if Balance_Group = "> 5000" then do;
+176        			if current_int > 37.99 then do;
+177        				if random_number <= 0.50 then ECT_Label_ID = '6M _29_7Y_NW'; *1-30_LM_INC_>_>_1;
+178        				else ECT_LABEL_ID = '12M_32_7Y_NW'; *1-30_LM_INC_>_>_2;
+179        					end;
+180        			if current_int <= 37.99 then
+181        				ECT_Label_ID = '6M _29_7Y_NW'; *1-30_LM_INC_>_<_1;
+182        					end;
+183
+184        		if balance_group = "<= 5000" then do;
+185        			if current_int > 37.99 then do;
+186        				if random_number <= 0.50 then ECT_Label_ID = '6M _29_5Y_NW'; *1-30_LM_INC_<_>_1;
+187        				else ECT_Label_ID = '12M_32_5Y_NW'; *1-30_LM_INC_<_>_2;
+188        					end;
+189        			if current_int <= 37.99 then ECT_Label_ID = '6M _29_5Y_NW'; *1-30_LM_INC_<_<_1;
+190        				end;
+191        end;
+192
+193
+194        *1-30 L/M Delinquency New Loans;
+195
+196        	if loan_type = 'New' then do;
+197
+198        		if Balance_Group = "> 5000" then do;
+199        			if current_int > 37.99 then do;
+200        				if random_number <= 0.33 then ECT_Label_ID = '12M_24_7Y_NW'; *1-30_LM_NEW_>_>_1;
+201        				if 0.33 < random_number <= 0.66 then ECT_Label_ID = '6M _29_7Y_NW'; *1-30_LM_NEW_>_>_2;
+202        				if random_number > 0.66 then ECT_Label_ID = '12M_32_7Y_NW'; *1-30_LM_NEW_>_>_1;
+203        					end;
+204        			if current_int <= 37.99 then do;
+205        				if random_number <= 0.50 then ECT_Label_ID = '12M_24_7Y_NW'; *1-30_LM_NEW_>_<_1;
+206        				else ECT_Label_ID = '6M _29_7Y_NW'; *1-30_LM_NEW_>_<_2;
+207        					end;
+208        						end;
+209
+210
+211        		if balance_group = "<= 5000" then do;
+212        			if current_int > 37.99 then do;
+213        			if random_number <= 0.33 then ECT_Label_ID = '12M_24_5Y_NW'; *1-30_LM_NEW_<_>_1;
+214        				if 0.33 < random_number <= 0.66 then ECT_Label_ID = '6M _29_5Y_NW'; *1-30_LM_NEW_<_>_2;
+215        				if random_number > 0.66 then ECT_Label_ID = '12M_32_5Y_NW'; *1-30_LM_NEW_<_>_3;
+216        					end;
+217        			if current_int <= 37.99 then ECT_Label_ID = '6M _29_5Y_NW'; *1-30_LM_NEW_<_<_1;
+218        				end;
+219        end;
+220        	end;
+221
+222
+223        *1-30 L/M Delinquency Refinance Loans;
+224
+225        	if loan_type = 'Refinance' then do;
+226
+227        		if Balance_Group = "> 5000" then do;
+228        			if current_int > 37.99 then do;
+229        				if random_number <= 0.50 then ECT_Label_ID = '12M_24_7Y_NW'; *1-30_LM_REF_>_>_1;
+230        				else ECT_LABEL_ID = '6M _29_7Y_NW'; *1-30_LM_REF_>_>_2;
+231        					end;
+232        			if current_int <= 37.99 then
+233        				ECT_Label_ID = '12M_24_7Y_NW'; *1-30_LM_REF_>_<_1;
+234        					end;
+235
+236
+237        		if balance_group = "<= 5000" then do;
+238        			if current_int > 37.99 then do;
+239        				if random_number <= 0.50 then ECT_Label_ID = '12M_24_5Y_NW'; *1-30_LM_REF_<_>_1;
+240        				else ECT_LABEL_ID = '6M _29_5Y_NW'; *1-30_LM_REF_<_>_2;
+241        					end;
+242        			if current_int <= 37.99 then
+243        				ECT_Label_ID = '12M_24_5Y_NW'; *1-30_LM_REF_<_<_1;
+244        					end;
+245        end;
+246        	end;
+247
+248        *1-30 High Delinquency Increase Loans;
+249
+250        if risk_segment = 'High' then do;
+251
+252        	if loan_type = 'Increase' then do;
+253
+254        		if Balance_Group = "> 5000" then do;
+255        			if current_int > 37.99 then do;
+256        				if random_number <= 0.33 then ECT_Label_ID = '12M_24_7Y_PW'; *1-30_H_INC_>_>_1;
+257        				if 0.33 < random_number <= 0.66 then ECT_Label_ID = '12M_29_7Y_PW'; *1-30_H_INC_>_>_2;
+258        				if random_number > 0.66 then ECT_Label_ID = '12M_32_7Y_PW'; *1-30_H_INC_>_>_3;
+259        					end;
+260        			if current_int <= 37.99 then do;
+261        				ECT_Label_ID = '12M_29_7Y_PW'; *1-30_H_INC_>_<_1;
+262        					end;
+263        						end;
+264
+265
+266        		if balance_group = "<= 5000" then do;
+267        			if current_int > 37.99 then do;
+268        				if random_number <= 0.33 then ECT_Label_ID = '12M_24_5Y_NW'; *1-30_H_INC_<_>_1;
+269        				if 0.33 < random_number <= 0.66 then ECT_Label_ID = '12M_29_5Y_NW'; *1-30_H_INC_<_>_2;
+270        				if random_number > 0.66 then ECT_Label_ID = '12M_32_5Y_NW'; *1-30_H_INC_<_>_3;
+271        					end;
+272        			if current_int <= 37.99 then do;
+273        				ECT_Label_ID = '12M_29_5Y_NW'; *1-30_H_INC_<_<_1;
+274        					end;
+275        end;
+276        	end;
+277
+278        *1-30 High Delinquency New Loans;
+279
+280        	if loan_type = 'New' then do;
+281
+282        		if Balance_Group = "> 5000" then do;
+283        			if current_int > 37.99 then do;
+284        				if random_number <= 0.33 then ECT_Label_ID = '12M_24_7Y_PW'; *1-30_H_NEW_>_>_1;
+285        				if 0.33 < random_number <= 0.66 then ECT_Label_ID = '12M_29_7Y_PW'; *1-30_H_NEW_>_>_2;
+286        				if random_number > 0.66 then ECT_Label_ID = '12M_32_7Y_PW'; *1-30_H_NEW_>_>_3;
+287        					end;
+288        			if current_int <= 37.99 then do;
+289        				ECT_Label_ID = '12M_24_7Y_PW'; *1-30_H_NEW_>_<_1;
+290        					end;
+291        						end;
+292
+293        		if balance_group = "<= 5000" then do;
+294        			if current_int > 37.99 then do;
+295        				if random_number <= 0.33 then ECT_Label_ID = '12M_24_5Y_NW'; *1-30_H_NEW_<_>_1;
+296        				if 0.33 < random_number <= 0.66 then ECT_Label_ID = '12M_29_5Y_NW'; *1-30_H_NEW_<_>_2;
+297        				if random_number > 0.66 then ECT_Label_ID = '12M_32_5Y_NW'; *1-30_H_NEW_<_>_3;
+298        					end;
+299        			if current_int <= 37.99 then do;
+300        				ECT_Label_ID = '12M_24_5Y_NW'; *1-30_H_NEW_<_<_1;
+301        					end;
+302        end;
+303        	end;
+304
+305        *1-30 High Delinquency Refinance Loans;
+306
+307
+308        	if loan_type = 'Refinance' then do;
+309
+310        		if Balance_Group = "> 5000" then do;
+311        				if current_int > 37.99 then do;
+312        					if random_number <= 0.50 then ECT_Label_ID = '12M_24_7Y_PW'; *1-30_H_REF_>_>_1;
+313        					else ECT_LABEL_ID = '12M_29_7Y_PW'; *1-30_H_REF_>_>_2;
+314        						end;
+315        				if current_int <= 37.99 then
+316        					ECT_Label_ID = '12M_24_7Y_PW'; *1-30_H_REF_>_<_1;
+317        						end;
+318
+319
+320        			if balance_group = "<= 5000" then do;
+321        				if current_int > 37.99 then do;
+322        					if random_number <= 0.50 then ECT_Label_ID = '12M_24_5Y_NW'; *1-30_H_REF_<_>_1;
+323        					else ECT_LABEL_ID = '12M_29_5Y_NW'; *1-30_H_REF_<_>_2;
+324        						end;
+325        				if current_int <= 37.99 then
+326        					ECT_Label_ID = '12M_24_5Y_NW'; *1-30_H_REF_<_<_1;
+327        						end;
+328        end;
+329        	end;
+330
+331
+332
+333        run;
+NOTE: DATA WORK._1_30_ECT_OFFERS_ASSIGNED
+
+
+NOTE: There were 48 observations read from the data set WORK.LM_1_30.
+NOTE: The data set WORK._1_30_ECT_OFFERS_ASSIGNED has 48 observations and 8 variables.
+NOTE: DATA elapsed:
+  wall  0.00 seconds
+  cpu   0.00 seconds
+334
+335        /* Test Output */
+336
+337        proc sql;
+338
+339        create table _1_30_offers as
+340        select a.*, b.ECT_Label
+341        from _1_30_ECT_offers_assigned a
+342        left join ID_Table b
+343
+344        on a.ECT_Label_ID = b.ECT_Label_ID
+345        ;quit;
+NOTE: PROC SQL 
+
+NOTE: Table WORK._1_30_OFFERS created, with 48 rows and 9 columns.
+NOTE: PROC SQL statement used.
+346
+347        data _31plus_ECT_offers_assigned;
+348        length ECT_Label_ID $50;
+349        set _31plus nobs=nobs;
+350
+351
+352        if current_int > 37.99 then interest_group = "> 37.99";
+353        if current_int <= 37.99 then interest_group = "<=37.99";
+354
+355        if input(branch,32.) in (4529) then do;
+356        	 ECT_Label_ID = '12M_29_5Y_PW'; *1+_POS;
+357        end;
+358
+359        else if  input(branch,32.) not in (4529) then do;
+360
+361        *31+ DPD Delinquency Increase Loans;
+362
+363        	if loan_type = 'Increase' then do;
+364
+365        		if Balance_Group = "> 5000" then do;
+366        			if current_int > 37.99 then do;
+367        				if random_number <= 0.33 then ECT_Label_ID = '12M_24_7Y_PW'; *31+_INC_>_>_1;
+368        				if 0.33 < random_number <= 0.66 then ECT_Label_ID = '12M_29_7Y_PW'; *31+_INC_>_>_2;
+369        				if random_number > 0.66 then ECT_Label_ID = '12M_32_7Y_PW'; *31+_INC_>_>_3;
+370        					end;
+371        			if current_int <= 37.99 then do;
+372        				if random_number <= 0.50 then ECT_Label_ID = '12M_24_7Y_PW'; *31+_INC_>_<_1;
+373        					else ECT_LABEL_ID = '12M_29_7Y_PW'; *31+_INC_>_<_2;
+374        					end;
+375        						end;
+376
+377        		if balance_group = "<= 5000" then do;
+378        			if current_int > 37.99 then do;
+379        					if random_number <= 0.33 then ECT_Label_ID = '12M_24_5Y_NW'; *31+_INC_<_>_1;
+380        				if 0.33 < random_number <= 0.66 then ECT_Label_ID = '12M_29_5Y_NW'; *31+_INC_<_>_2;
+381        				if random_number > 0.66 then ECT_Label_ID = '12M_32_5Y_NW'; *31+_INC_<_>_3;
+382        					end;
+383        			if current_int <= 37.99 then do;
+384        				ECT_Label_ID = '12M_24_5Y_NW'; *31+_INC_<_<_1;
+385        					end;
+386        end;
+387        	end;
+388
+389
+390        *31+ DPD Delinquency New Loans;
+391
+392        	if loan_type = 'New' then do;
+393
+394        		if Balance_Group = "> 5000" then do;
+395        			if current_int > 37.99 then do;
+396        				if random_number <= 0.33 then ECT_Label_ID = '12M_24_7Y_PW';*31+_NEW_>_>_1;
+397        				if 0.33 < random_number <= 0.66 then ECT_Label_ID = '12M_29_7Y_PW';*31+_NEW_>_>_2;
+398        				if random_number > 0.66 then ECT_Label_ID = '12M_32_7Y_PW';*31+_NEW_>_>_3;
+399        					end;
+400        			if current_int <= 37.99 then do;
+401        				if random_number <= 0.50 then ECT_Label_ID = '12M_24_7Y_PW';*31+_NEW_>_<_1;
+402        					else ECT_LABEL_ID = '12M_29_7Y_PW';*31+_NEW_>_<_2;
+403        					end;
+404        						end;
+405
+406
+407        		if balance_group = "<= 5000" then do;
+408        			if current_int > 37.99 then do;
+409        					if random_number <= 0.33 then ECT_Label_ID = '12M_24_5Y_NW'; *31+_NEW_<_>_1;
+410        				if 0.33 < random_number <= 0.66 then ECT_Label_ID = '12M_29_5Y_NW'; *31+_NEW_<_>_2;
+411        				if random_number > 0.66 then ECT_Label_ID = '12M_32_5Y_NW'; *31+_NEW_<_>_3;
+412        					end;
+413        			if current_int <= 37.99 then do;
+414        					if random_number <= 0.50 then ECT_Label_ID = '12M_24_5Y_NW'; *31+_NEW_<_<_1;
+415        					else ECT_LABEL_ID = '12M_29_5Y_NW'; *31+_NEW_<_<_2;
+416        					end;
+417        end;
+418        	end;
+419
+420        *31+ DPD Delinquency Refinance Loans;
+421
+422        	if loan_type = 'Refinance' then do;
+423
+424        		if Balance_Group = "> 5000" then do;
+425        				if current_int > 37.99 then do;
+426        					if random_number <= 0.50 then ECT_Label_ID = '12M_24_7Y_PW'; *31+_REF_>_>_1;
+427        					else ECT_LABEL_ID = '12M_29_7Y_PW'; *31+_REF_>_>_2;
+428        						end;
+429        				if current_int <= 37.99 then
+430        					ECT_Label_ID = '12M_24_7Y_PW'; *31+_REF_>_<_1;
+431        						end;
+432
+433
+434        			if balance_group = "<= 5000" then do;
+435        				if current_int > 37.99 then do;
+436        					if random_number <= 0.50 then ECT_Label_ID = '12M_24_5Y_NW'; *31+_REF_<_>_1;
+437        					else ECT_LABEL_ID = '12M_29_5Y_NW'; *31+_REF_<_>_2;
+438        						end;
+439        				if current_int <= 37.99 then
+440        					ECT_Label_ID = '12M_24_5Y_NW'; *31+_REF_<_<_1;
+441        						end;
+442        end;
+443        	end;
+444
+445
+446        run;
+NOTE: DATA WORK._31PLUS_ECT_OFFERS_ASSIGNED
+
+
+NOTE: There were 24 observations read from the data set WORK._31PLUS.
+NOTE: The data set WORK._31PLUS_ECT_OFFERS_ASSIGNED has 24 observations and 8 variables.
+NOTE: DATA elapsed:
+  wall  0.00 seconds
+  cpu   0.00 seconds
+447
+448        /* Test Output */
+449
+450        proc sql;
+451
+452        create table _31plus_offers as
+453        select a.*, b.ECT_Label
+454        from _31plus_ECT_offers_assigned a
+455        left join ID_Table b
+456
+457        on a.ECT_Label_ID = b.ECT_Label_ID
+458        ;quit;
+NOTE: PROC SQL 
+
+NOTE: Table WORK._31PLUS_OFFERS created, with 24 rows and 9 columns.
+NOTE: PROC SQL statement used.
