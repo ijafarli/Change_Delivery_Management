@@ -1,0 +1,15 @@
+                                                   The Jenner System                15:44 Sunday, December 6, 2026     1
+
+ECT_Label                                                                                             ECT_Label_ID
+---------------------------------------------------------------------------------------------------------------------
+AOT 24.99% - 12M Temp                                                                                 12M_24_5Y_NW
+AOT 24.99% - 12M Temp (Partial Waive) 7Y                                                              12M_24_7Y_PW
+AOT 24.99% - 12M Temp 7Y                                                                              12M_24_7Y_NW
+AOT 29.99% - 12M Temp                                                                                 12M_29_5Y_NW
+AOT 29.99% - 12M Temp (Partial Waive)                                                                 12M_29_5Y_PW
+AOT 29.99% - 12M Temp (Partial Waive) 7Y                                                              12M_29_7Y_PW
+AOT 29.99% - 6M Temp                                                                                  6M _29_5Y_NW
+AOT 29.99% - 6M Temp 7Y                                                                               6M _29_7Y_NW
+AOT 32.99% - 12M Temp                                                                                 12M_32_5Y_NW
+AOT 32.99% - 12M Temp (Partial Waive) 7Y                                                              12M_32_7Y_PW
+AOT 32.99% - 12M Temp 7Y                                                                              12M_32_7Y_NW
